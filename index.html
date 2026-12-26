@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Planejamento Patrimonial &amp; Coast FIRE</title>
   <meta name="theme-color" content="#0b1324" />
-  <link id="pwa-manifest" rel="manifest" />
+  <link rel="manifest" href="manifest.json" /> 
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <style>
@@ -214,20 +214,11 @@
         `Com aporte de ${fmtBRL(state.coastPmt)}/mês em 2031–2035: ${fmtBRL(coast)} em 12/2035`;
     }
 
-    // Manifest dinâmico para auxiliar instalação PWA
-    const manifest = {
-      name: 'Planejamento Patrimonial & Coast FIRE',
-      short_name: 'CoastFIRE',
-      start_url: './',
-      display: 'standalone',
-      background_color: '#0b1324',
-      theme_color: '#0b1324',
-      icons: []
-    };
-    document.getElementById('pwa-manifest').href =
-      'data:application/manifest+json;charset=utf-8,' + encodeURIComponent(JSON.stringify(manifest));
+   
 
-    render();
+    if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('./sw.js');
+}render();
   </script>
 </body>
 </html>
