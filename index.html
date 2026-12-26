@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Planejamento Patrimonial &amp; Coast FIRE</title>
+  <meta name="theme-color" content="#0b1324" />
+  <link id="pwa-manifest" rel="manifest" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    body { background: #0b1324; color: #e2e8f0; font-family: system-ui, -apple-system, sans-serif; }
+  </style>
+</head>
+<body class="min-h-screen pb-20">
+  <header class="sticky top-0 z-20 bg-[#0f1a33]/95 backdrop-blur border-b border-slate-800 px-4 py-3 flex items-center justify-between">
+    <div>
+      <h1 class="text-base font-bold text-white">Patrimônio &amp; Coast FIRE</h1>
+      <p class="text-xs text-emerald-400">PWA pronto para GitHub Pages &amp; APK</p>
+    </div>
+    <button onclick="resetData()" class="text-xs px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200">
+      Resetar
+    </button>
+  </header>
+
+  <main class="max-w-xl mx-auto p-4 space-y-4">
+    <section class="bg-[#13203d] border border-slate-800 rounded-2xl p-4">
+      <div class="text-xs text-slate-400">Patrimônio Consolidado</div>
+      <div id="totalPatrimonio" class="text-2xl font-bold text-emerald-400 mt-1">R$ 0,00</div>
+      <div class="mt-3 flex items-center gap-2 text-xs">
+        <label for="usdRate" class="text-slate-300">Câmbio USD/BRL:</label>
+        <input id="usdRate" type="number" step="0.0001" class="w-28 bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 text-white" />
+      </div>
+    </section>
+
+    <section id="tab-patrimonio" class="space-y-3">
+      <div class="bg-[#13203d] border border-slate-800 rounded-2xl p-4">
+        <h2 class="text-sm font-semibold mb-3">Alocação por Classe</h2>
+        <div id="assetsList" class="space-y-2"></div>
+      </div>
+      <div class="bg-[#13203d] border border-slate-800 rounded-2xl p-4">
+        <canvas id="pieChart" height="220"></canvas>
+      </div>
+    </section>
+
+    <section id="tab-projecao" class="hidden space-y-3">
+      <div class="bg-[#13203d] border border-slate-800 rounded-2xl p-4 space-y-3">
+        <div class="flex justify-between items-center">
+          <h2 class="text-sm font-semibold">Projeção até 2035</h2>
+          <label class="flex items-center gap-2 text-xs text-slate-300">
+            <input id="ipcaToggle" type="checkbox" checked class="rounded" />
+            Corrigir aportes (IPCA 5% a.a.)
+          </label>
+        </div>
+        <div class="grid grid-cols-2 gap-2 text-xs">
+          <div class="bg-slate-900/80 p-3 rounded-xl">
+            <div class="text-slate-400">12/2027 (Base)</div>
+            <div id="proj2027" class="text-sm font-bold text-white mt-0.5">—</div>
+          </div>
+          <div class="bg-slate-900/80 p-3 rounded-xl">
+            <div class="text-slate-400">12/2035 (Base)</div>
+            <div id="proj2035" class="text-sm font-bold text-emerald-400 mt-0.5">—</div>
+          </div>
+        </div>
+        <canvas id="lineChart" height="220"></canvas>
+      </div>
+    </section>
+
+    <section id="tab-coast" class="hidden space-y-3">
+      <div class="bg-[#13203d] border border-slate-800 rounded-2xl p-4 space-y-3">
+        <h2 class="text-sm font-semibold">Coast FIRE (2031–2035)</h2>
+        <p class="text-xs text-slate-300">A partir de 01/2031, com ritmo mais leve e salário projetado de R$ 80 mil líquidos, compare o impacto do aporte mensal:</p>
+        <div class="grid grid-cols-3 gap-2 text-xs">
+          <button onclick="setCoast(0)" class="py-2 rounded-xl bg-slate-800 hover:bg-slate-700">Zero</button>
+          <button onclick="setCoast(20000)" class="py-2 rounded-xl bg-emerald-600/30 border border-emerald-500/50 text-emerald-200">R$ 20k</button>
+          <button onclick="setCoast(40000)" class="py-2 rounded-xl bg-slate-800 hover:bg-slate-700">R$ 40k</button>
+        </div>
+        <div id="coastSummary" class="text-sm font-semibold text-amber-300"></div>
+      </div>
+    </section>
+  </main>
+
+  <nav class="fixed bottom-0 inset-x-0 bg-[#0f1a33] border-t border-slate-800 grid grid-cols-3 text-xs">
+    <button onclick="showTab('patrimonio')" class="py-3 font-medium text-emerald-400" id="nav-patrimonio">Patrimônio</button>
+    <button onclick="showTab('projecao')" class="py-3 font-medium text-slate-400" id="nav-projecao">Projeção</button>
+    <button onclick="showTab('coast')" class="py-3 font-medium text-slate-400" id="nav-coast">Coast FIRE</button>
+  </nav>
+
+  <script>
+    const STORAGE_KEY = 'patrimonio_pwa_v1';
+    const DEFAULTS = {
+      usd: 5.6486,
+      ipca: true,
+      coastPmt: 20000,
+      assets: [
+        { name: 'Carteira B3', value: 2644881.24, currency: 'BRL' },
+        { name: 'Previdência PGBL', value: 600000.00, currency: 'BRL' },
+        { name: 'Tesouro Reserva Selic', value: 320000.00, currency: 'BRL' },
+        { name: 'REITs e Stocks (EUA)', value: 30000, currency: 'USD' },
+        { name: 'Criptomoedas', value: 100000.00, currency: 'BRL' },
+      ]
+    };
+
+    let state = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null') || structuredClone(DEFAULTS);
+    let pieChart, lineChart;
+
+    const fmtBRL = (v) => v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+
+    function save() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      render();
+    }
+
+    function resetData() {
+      state = structuredClone(DEFAULTS);
+      save();
+    }
+
+    function showTab(tab) {
+      for (const t of ['patrimonio', 'projecao', 'coast']) {
+        document.getElementById('tab-' + t).classList.toggle('hidden', t !== tab);
+        document.getElementById('nav-' + t).className = 'py-3 font-medium ' + (t === tab ? 'text-emerald-400' : 'text-slate-400');
+      }
+    }
+
+    function setCoast(val) {
+      state.coastPmt = val;
+      save();
+    }
+
+    function totalBRL() {
+      return state.assets.reduce((acc, a) => acc + (a.currency === 'USD' ? a.value * state.usd : a.value), 0);
+    }
+
+    function render() {
+      const usdInput = document.getElementById('usdRate');
+      usdInput.value = state.usd;
+      usdInput.onchange = () => { state.usd = parseFloat(usdInput.value) || 5.6486; save(); };
+
+      const ipcaToggle = document.getElementById('ipcaToggle');
+      ipcaToggle.checked = state.ipca;
+      ipcaToggle.onchange = () => { state.ipca = ipcaToggle.checked; save(); };
+
+      const total = totalBRL();
+      document.getElementById('totalPatrimonio').textContent = fmtBRL(total);
+
+      const list = document.getElementById('assetsList');
+      list.innerHTML = '';
+      const brlValues = state.assets.map((a, idx) => {
+        const valBRL = a.currency === 'USD' ? a.value * state.usd : a.value;
+        const row = document.createElement('div');
+        row.className = 'flex items-center justify-between gap-2 bg-slate-900/70 p-2.5 rounded-xl text-xs';
+        row.innerHTML = `
+          <div>
+            <div class="font-medium text-white">${a.name}</div>
+            <div class="text-slate-400">${a.currency === 'USD' ? 'US$ ' + a.value.toLocaleString('en-US') : fmtBRL(valBRL)}</div>
+          </div>
+          <input type="number" step="100" value="${a.value}" class="w-28 bg-slate-950 border border-slate-700 rounded-lg px-2 py-1 text-right text-white" />
+        `;
+        row.querySelector('input').onchange = (e) => {
+          state.assets[idx].value = parseFloat(e.target.value) || 0;
+          save();
+        };
+        list.appendChild(row);
+        return valBRL;
+      });
+
+      if (pieChart) pieChart.destroy();
+      pieChart = new Chart(document.getElementById('pieChart'), {
+        type: 'doughnut',
+        data: {
+          labels: state.assets.map(a => a.name),
+          datasets: [{ data: brlValues, backgroundColor: ['#3b82f6', '#10b981', '#f59e0b', '#8b5cf6', '#ec4899'] }]
+        },
+        options: { plugins: { legend: { labels: { color: '#cbd5e1', boxWidth: 12 } } } }
+      });
+
+      // Projeção simples (base 0,90% a.m., aportes R$ 25k + proventos R$ 5.742,14)
+      const r = 0.009;
+      const prov = 17226.41 / 3;
+      let s = total;
+      const labels = ['12/26'];
+      const series = [Math.round(s)];
+      for (let ano = 2027; ano <= 2035; ano++) {
+        const fatorIpca = (state.ipca && ano > 2028) ? Math.pow(1.05, ano - 2028) : 1;
+        const pmt = (25000 + prov) * fatorIpca;
+        for (let m = 0; m < 12; m++) {
+          s = s * (1 + r) + pmt;
+          if (ano === 2027 && m === 1) s += 66666.67;
+          if (ano === 2027 && m === 4) s += 16000;
+          if (ano === 2027 && m === 6) s += 35000;
+        }
+        labels.push('12/' + String(ano).slice(2));
+        series.push(Math.round(s));
+      }
+
+      document.getElementById('proj2027').textContent = fmtBRL(series[1]);
+      document.getElementById('proj2035').textContent = fmtBRL(series[series.length - 1]);
+
+      if (lineChart) lineChart.destroy();
+      lineChart = new Chart(document.getElementById('lineChart'), {
+        type: 'line',
+        data: {
+          labels,
+          datasets: [{ label: 'Patrimônio (R$)', data: series, borderColor: '#34d399', tension: 0.25, fill: false }]
+        },
+        options: { plugins: { legend: { display: false } }, scales: { x: { ticks: { color: '#94a3b8' } }, y: { ticks: { color: '#94a3b8' } } } }
+      });
+
+      // Coast FIRE 2031-2035 a partir do saldo de 12/2030
+      let coast = series[4];
+      for (let m = 0; m < 60; m++) coast = coast * (1 + r) + state.coastPmt;
+      document.getElementById('coastSummary').textContent =
+        `Com aporte de ${fmtBRL(state.coastPmt)}/mês em 2031–2035: ${fmtBRL(coast)} em 12/2035`;
+    }
+
+    // Manifest dinâmico para auxiliar instalação PWA
+    const manifest = {
+      name: 'Planejamento Patrimonial & Coast FIRE',
+      short_name: 'CoastFIRE',
+      start_url: './',
+      display: 'standalone',
+      background_color: '#0b1324',
+      theme_color: '#0b1324',
+      icons: []
+    };
+    document.getElementById('pwa-manifest').href =
+      'data:application/manifest+json;charset=utf-8,' + encodeURIComponent(JSON.stringify(manifest));
+
+    render();
+  </script>
+</body>
+</html>
