@@ -1,0 +1,22 @@
+{
+  "id": "/planejamento-patrimonial/",
+  "name": "Planejamento Patrimonial & Coast FIRE",
+  "short_name": "CoastFIRE",
+  "description": "Simulador de patrimônio consolidado, projeções até 2035, Coast FIRE e usufruto até 95 anos.",
+  "start_url": "/planejamento-patrimonial/",
+  "scope": "/planejamento-patrimonial/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0b1324",
+  "theme_color": "#0b1324",
+  "lang": "pt-BR",
+  "categories": ["finance", "productivity"],
+  "icons": [
+    {
+      "src": "icon-512.svg",
+      "sizes": "192x192 512x512",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
