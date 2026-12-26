@@ -1,0 +1,1286 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Patrimônio & Coast FIRE</title>
+  <meta name="theme-color" content="#070d19" />
+  <meta name="description" content="Aplicativo de Planejamento Patrimonial, Acumulação, Coast FIRE e Usufruto até 95 anos." />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'sans-serif'] },
+          colors: {
+            navy: {
+              950: '#050a14',
+              900: '#0a1224',
+              850: '#0e1930',
+              800: '#13213d',
+              700: '#1c2f54'
+            },
+            emerald: {
+              400: '#34d399',
+              500: '#10b981',
+              600: '#059669'
+            },
+            gold: {
+              400: '#fbbf24',
+              500: '#f59e0b',
+              600: '#d97706'
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- Chart.js via CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+
+  <!-- Lucide Icons via CDN -->
+  <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+
+  <style>
+    * { -webkit-tap-highlight-color: transparent; }
+    body {
+      background-color: #050a14;
+      color: #f1f5f9;
+      font-family: 'Inter', sans-serif;
+      overscroll-behavior-y: none;
+    }
+    /* Custom scrollbar */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #0a1224; }
+    ::-webkit-scrollbar-thumb { background: #1c2f54; border-radius: 999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #2b4475; }
+
+    /* Custom range slider */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      background: #13213d;
+      height: 6px;
+      border-radius: 999px;
+      outline: none;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: #10b981;
+      border: 3px solid #0a1224;
+      box-shadow: 0 0 10px rgba(16, 185, 129, 0.5);
+      cursor: pointer;
+    }
+    input[type="range"].gold-slider::-webkit-slider-thumb {
+      background: #f59e0b;
+      box-shadow: 0 0 10px rgba(245, 158, 11, 0.5);
+    }
+
+    /* Glass card effect */
+    .glass-card {
+      background: linear-gradient(145deg, rgba(14, 25, 48, 0.92), rgba(10, 18, 36, 0.96));
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      box-shadow: 0 10px 30px -10px rgba(0, 0, 0, 0.55);
+    }
+    .gold-glow {
+      box-shadow: 0 0 24px -6px rgba(245, 158, 11, 0.25);
+    }
+    .emerald-glow {
+      box-shadow: 0 0 24px -6px rgba(16, 185, 129, 0.25);
+    }
+
+    /* Bottom nav safe area */
+    .safe-bottom {
+      padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
+    }
+
+    /* Subtle tab transition */
+    .tab-panel { animation: fadeIn 0.22s ease-out; }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col bg-navy-950 text-slate-100">
+
+  <!-- Top App Bar -->
+  <header class="sticky top-0 z-40 bg-navy-950/90 backdrop-blur-md border-b border-white/5">
+    <div class="max-w-5xl mx-auto px-4 h-16 flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-700 flex items-center justify-center shadow-lg emerald-glow">
+          <i data-lucide="trending-up" class="w-5 h-5 text-navy-950"></i>
+        </div>
+        <div>
+          <h1 class="text-sm sm:text-base font-bold tracking-tight text-white leading-none">Patrimônio & Coast FIRE</h1>
+          <p class="text-[11px] text-slate-400 mt-0.5">Planejamento Financeiro • Base 12/2026</p>
+        </div>
+      </div>
+
+      <button id="btnResetDefaults" class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-navy-800 hover:bg-navy-700 border border-white/10 text-xs font-medium text-slate-300 hover:text-white transition active:scale-95">
+        <i data-lucide="rotate-ccw" class="w-3.5 h-3.5 text-gold-400"></i>
+        <span class="hidden sm:inline">Resetar Padrões</span>
+        <span class="sm:hidden">Resetar</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Content Container -->
+  <main class="flex-1 max-w-5xl w-full mx-auto px-4 pt-5 pb-28 sm:pb-32">
+
+    <!-- ==================== TAB 1: PATRIMÔNIO ==================== -->
+    <section id="tab-patrimonio" class="tab-panel space-y-5">
+      <!-- Hero Card -->
+      <div class="glass-card rounded-3xl p-5 sm:p-6 relative overflow-hidden emerald-glow">
+        <div class="absolute -right-12 -top-12 w-44 h-44 bg-emerald-500/10 rounded-full blur-2xl pointer-events-none"></div>
+        <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 relative z-10">
+          <div>
+            <span class="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-emerald-400 bg-emerald-500/10 px-2.5 py-1 rounded-full mb-2">
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+              Patrimônio Consolidado Total
+            </span>
+            <div id="heroTotalBRL" class="text-3xl sm:text-4xl font-extrabold tracking-tight text-white">R$ 0,00</div>
+            <p id="heroTotalUSD" class="text-xs sm:text-sm text-slate-400 mt-1">Equivalente a US$ 0,00</p>
+          </div>
+
+          <!-- USD/BRL Editable Exchange Rate -->
+          <div class="bg-navy-900/90 border border-white/10 rounded-2xl p-3 flex items-center gap-3 self-start sm:self-auto">
+            <div class="w-8 h-8 rounded-lg bg-gold-500/15 flex items-center justify-center text-gold-400 font-bold text-xs">
+              $
+            </div>
+            <div>
+              <label for="inputUsdRate" class="block text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Cotação USD/BRL</label>
+              <div class="flex items-center gap-1">
+                <span class="text-xs text-slate-400">R$</span>
+                <input id="inputUsdRate" type="number" step="0.0001" min="1" class="w-20 bg-transparent text-gold-400 font-bold text-sm focus:outline-none border-b border-gold-500/30 focus:border-gold-400" />
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Grid: Chart + Editable Asset List -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <!-- Doughnut Chart Card -->
+        <div class="lg:col-span-5 glass-card rounded-3xl p-5 flex flex-col justify-between">
+          <div class="flex items-center justify-between mb-3">
+            <h2 class="text-sm font-bold text-white flex items-center gap-2">
+              <i data-lucide="pie-chart" class="w-4 h-4 text-emerald-400"></i>
+              Alocação por Classe
+            </h2>
+            <span class="text-[11px] text-slate-400">Interativo</span>
+          </div>
+          <div class="relative w-full h-64 flex items-center justify-center">
+            <canvas id="chartPatrimonio"></canvas>
+          </div>
+          <div id="patrimonioLegend" class="mt-4 grid grid-cols-1 gap-1.5 text-xs"></div>
+        </div>
+
+        <!-- Editable Assets List -->
+        <div class="lg:col-span-7 glass-card rounded-3xl p-5">
+          <div class="flex items-center justify-between mb-4">
+            <h2 class="text-sm font-bold text-white flex items-center gap-2">
+              <i data-lucide="wallet" class="w-4 h-4 text-gold-400"></i>
+              Classes de Ativos (Editável)
+            </h2>
+            <span class="text-[11px] text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded-full">Salvo auto</span>
+          </div>
+
+          <div id="assetsListContainer" class="space-y-3"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: PROJEÇÃO ==================== -->
+    <section id="tab-projecao" class="tab-panel hidden space-y-5">
+      <!-- Summary Milestone Cards -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <div class="glass-card rounded-2xl p-4">
+          <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">12/2027 (1 ano)</p>
+          <p id="projCard2027" class="text-lg sm:text-xl font-bold text-white mt-1">R$ 0</p>
+          <p id="projCard2027Real" class="text-[11px] text-emerald-400 mt-0.5">Hoje: R$ 0</p>
+        </div>
+        <div class="glass-card rounded-2xl p-4 border-emerald-500/30">
+          <p class="text-[11px] font-semibold uppercase tracking-wider text-emerald-400">12/2030 (4 anos)</p>
+          <p id="projCard2030" class="text-lg sm:text-xl font-bold text-white mt-1">R$ 0</p>
+          <p id="projCard2030Real" class="text-[11px] text-emerald-400 mt-0.5">Hoje: R$ 0</p>
+        </div>
+        <div class="glass-card rounded-2xl p-4">
+          <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">12/2032 (6 anos)</p>
+          <p id="projCard2032" class="text-lg sm:text-xl font-bold text-white mt-1">R$ 0</p>
+          <p id="projCard2032Real" class="text-[11px] text-emerald-400 mt-0.5">Hoje: R$ 0</p>
+        </div>
+        <div class="glass-card rounded-2xl p-4 border-gold-500/30 gold-glow">
+          <p class="text-[11px] font-semibold uppercase tracking-wider text-gold-400">12/2035 (9 anos)</p>
+          <p id="projCard2035" class="text-lg sm:text-xl font-bold text-white mt-1">R$ 0</p>
+          <p id="projCard2035Real" class="text-[11px] text-gold-400 mt-0.5">Hoje: R$ 0</p>
+        </div>
+      </div>
+
+      <!-- Line Chart Card -->
+      <div class="glass-card rounded-3xl p-5">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+          <div>
+            <h2 class="text-sm font-bold text-white flex items-center gap-2">
+              <i data-lucide="line-chart" class="w-4 h-4 text-emerald-400"></i>
+              Evolução Patrimonial (2026 – 2035)
+            </h2>
+            <p class="text-xs text-slate-400">Nominal vs. Poder de Compra de Hoje (IPCA descontado)</p>
+          </div>
+          <div class="flex items-center gap-2 text-[11px]">
+            <span class="inline-flex items-center gap-1 text-emerald-400"><span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span> Nominal</span>
+            <span class="inline-flex items-center gap-1 text-gold-400"><span class="w-2.5 h-2.5 rounded-full bg-gold-400"></span> Real (Hoje)</span>
+          </div>
+        </div>
+        <div class="w-full h-64 sm:h-72">
+          <canvas id="chartProjecao"></canvas>
+        </div>
+      </div>
+
+      <!-- Parameters & Extras -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <!-- Sliders & Controls -->
+        <div class="lg:col-span-6 glass-card rounded-3xl p-5 space-y-4">
+          <h3 class="text-sm font-bold text-white flex items-center gap-2">
+            <i data-lucide="sliders" class="w-4 h-4 text-emerald-400"></i>
+            Premissas de Acumulação
+          </h3>
+
+          <!-- Monthly Contribution -->
+          <div>
+            <div class="flex justify-between text-xs mb-1.5">
+              <label class="text-slate-300 font-medium">Aporte Mensal Inicial</label>
+              <span id="lblAporteMensal" class="text-emerald-400 font-bold">R$ 25.000</span>
+            </div>
+            <input id="inputAporteMensal" type="range" min="0" max="80000" step="1000" class="w-full" />
+          </div>
+
+          <!-- B3 Dividends -->
+          <div>
+            <div class="flex justify-between text-xs mb-1.5">
+              <label class="text-slate-300 font-medium">Proventos B3 Reinvestidos / mês</label>
+              <span id="lblProventosB3" class="text-emerald-400 font-bold">R$ 5.742,14</span>
+            </div>
+            <input id="inputProventosB3" type="number" step="100" min="0" class="w-full bg-navy-900 border border-white/10 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-emerald-500" />
+          </div>
+
+          <!-- Monthly Nominal Return -->
+          <div>
+            <div class="flex justify-between items-center text-xs mb-2">
+              <label class="text-slate-300 font-medium">Retorno Nominal Líquido (a.m.)</label>
+              <span id="lblTaxaMensal" class="text-gold-400 font-bold">0,90% a.m.</span>
+            </div>
+            <input id="inputTaxaMensal" type="range" min="0.40" max="1.50" step="0.05" class="w-full gold-slider mb-2.5" />
+            <div class="grid grid-cols-3 gap-2">
+              <button data-rate="0.70" class="btn-rate py-1.5 rounded-lg text-[11px] font-semibold bg-navy-800 hover:bg-navy-700 border border-white/5 text-slate-300 transition">Conserv. 0,70%</button>
+              <button data-rate="0.90" class="btn-rate py-1.5 rounded-lg text-[11px] font-semibold bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 transition">Base 0,90%</button>
+              <button data-rate="1.10" class="btn-rate py-1.5 rounded-lg text-[11px] font-semibold bg-navy-800 hover:bg-navy-700 border border-white/5 text-slate-300 transition">Otimista 1,10%</button>
+            </div>
+          </div>
+
+          <!-- IPCA & Toggle -->
+          <div class="pt-2 border-t border-white/5 space-y-3">
+            <div class="flex justify-between items-center">
+              <label class="text-xs text-slate-300 font-medium">Inflação / IPCA Anual (% a.a.)</label>
+              <input id="inputIpcaAnual" type="number" step="0.1" min="0" max="15" class="w-20 bg-navy-900 border border-white/10 rounded-lg px-2 py-1 text-right text-xs font-bold text-gold-400 focus:outline-none focus:border-gold-400" />
+            </div>
+            <label class="flex items-center justify-between cursor-pointer bg-navy-900/70 rounded-xl p-3 border border-white/5">
+              <div>
+                <span class="block text-xs font-semibold text-white">Corrigir aportes anualmente pelo IPCA</span>
+                <span class="block text-[10px] text-slate-400">Mantém o poder de compra do aporte a partir de 2028</span>
+              </div>
+              <input id="toggleCorrigirIpca" type="checkbox" class="sr-only peer" />
+              <div class="w-11 h-6 bg-navy-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-emerald-500 relative"></div>
+            </label>
+          </div>
+        </div>
+
+        <!-- Extra Entries Card -->
+        <div class="lg:col-span-6 glass-card rounded-3xl p-5 flex flex-col">
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="text-sm font-bold text-white flex items-center gap-2">
+              <i data-lucide="calendar-plus" class="w-4 h-4 text-gold-400"></i>
+              Entradas Extras Pontuais
+            </h3>
+          </div>
+
+          <div id="extrasListContainer" class="space-y-2.5 flex-1 max-h-60 overflow-y-auto pr-1"></div>
+
+          <!-- Add new extra -->
+          <div class="mt-4 pt-3 border-t border-white/5 grid grid-cols-12 gap-2">
+            <input id="newExtraLabel" type="text" placeholder="Descrição (ex: Bônus)" class="col-span-5 bg-navy-900 border border-white/10 rounded-xl px-2.5 py-2 text-xs text-white focus:outline-none focus:border-emerald-500" />
+            <input id="newExtraMonth" type="month" value="2027-11" class="col-span-4 bg-navy-900 border border-white/10 rounded-xl px-2 py-2 text-xs text-white focus:outline-none focus:border-emerald-500" />
+            <input id="newExtraAmount" type="number" placeholder="Valor R$" class="col-span-3 bg-navy-900 border border-white/10 rounded-xl px-2 py-2 text-xs text-white focus:outline-none focus:border-emerald-500" />
+            <button id="btnAddExtra" class="col-span-12 py-2 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/40 text-emerald-300 text-xs font-semibold flex items-center justify-center gap-1.5 transition">
+              <i data-lucide="plus" class="w-3.5 h-3.5"></i> Adicionar Entrada Extra
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: COAST FIRE ==================== -->
+    <section id="tab-coast" class="tab-panel hidden space-y-5">
+      <!-- Coast Hero Banner -->
+      <div class="glass-card rounded-3xl p-5 sm:p-6 border-gold-500/20 gold-glow">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <span class="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-gold-400 bg-gold-500/10 px-2.5 py-1 rounded-full mb-2">
+              <i data-lucide="compass" class="w-3 h-3"></i>
+              Fase Ritmo Leve (01/2031 – 12/2035)
+            </span>
+            <h2 class="text-xl sm:text-2xl font-bold text-white">Mobilidade Geográfica & Micro-Aposentadorias</h2>
+            <p class="text-xs text-slate-400 mt-1">Seu capital trabalha sozinho enquanto o salário líquido financia o estilo de vida.</p>
+          </div>
+          <div class="bg-navy-900/90 border border-white/10 rounded-2xl p-3 text-right">
+            <span class="block text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Saldo em 01/2031</span>
+            <span id="coastStartBalance" class="text-lg font-extrabold text-emerald-400">R$ 0</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Controls -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <div class="lg:col-span-5 glass-card rounded-3xl p-5 space-y-4">
+          <h3 class="text-sm font-bold text-white flex items-center gap-2">
+            <i data-lucide="briefcase" class="w-4 h-4 text-gold-400"></i>
+            Ritmo de Aporte (2031 – 2035)
+          </h3>
+
+          <div>
+            <div class="flex justify-between text-xs mb-1.5">
+              <label class="text-slate-300">Salário Líquido Projetado em 2031</label>
+              <span id="lblCoastSalary" class="text-gold-400 font-bold">R$ 80.000/mês</span>
+            </div>
+            <input id="inputCoastSalary" type="range" min="30000" max="150000" step="5000" class="w-full gold-slider" />
+          </div>
+
+          <div class="space-y-2 pt-2">
+            <p class="text-xs text-slate-400 font-medium">Escolha o seu cenário:</p>
+            <button data-coast="0" class="btn-coast w-full text-left p-3.5 rounded-2xl border transition flex items-center justify-between bg-navy-900/60 border-white/10 hover:border-emerald-500/40">
+              <div>
+                <p class="text-xs font-bold text-white">Aporte Zero (Liberdade Total)</p>
+                <p class="text-[11px] text-slate-400 mt-0.5">Usa 100% do salário para viagens e estadias</p>
+              </div>
+              <span class="text-xs font-bold text-emerald-400">R$ 0/mês</span>
+            </button>
+            <button data-coast="20000" class="btn-coast w-full text-left p-3.5 rounded-2xl border transition flex items-center justify-between bg-emerald-500/15 border-emerald-500/50">
+              <div>
+                <p class="text-xs font-bold text-white">Aporte Moderado (Equilíbrio)</p>
+                <p class="text-[11px] text-slate-300 mt-0.5">Guarda 25% e aproveita 75% do salário</p>
+              </div>
+              <span class="text-xs font-bold text-emerald-400">R$ 20k/mês</span>
+            </button>
+            <button data-coast="40000" class="btn-coast w-full text-left p-3.5 rounded-2xl border transition flex items-center justify-between bg-navy-900/60 border-white/10 hover:border-emerald-500/40">
+              <div>
+                <p class="text-xs font-bold text-white">Aporte Forte (Aceleração)</p>
+                <p class="text-[11px] text-slate-400 mt-0.5">Mantém ritmo alto de acumulação</p>
+              </div>
+              <span class="text-xs font-bold text-emerald-400">R$ 40k/mês</span>
+            </button>
+          </div>
+
+          <!-- Free cash flow highlight -->
+          <div class="bg-navy-900 rounded-2xl p-4 border border-white/5 flex items-center justify-between">
+            <div>
+              <span class="block text-[10px] uppercase tracking-wider text-slate-400">Orçamento Livre Mensal</span>
+              <span class="text-[11px] text-slate-400">Para mobilidade & micro-férias</span>
+            </div>
+            <span id="coastFreeBudget" class="text-xl font-extrabold text-gold-400">R$ 60.000</span>
+          </div>
+        </div>
+
+        <!-- Comparison Chart & Cards -->
+        <div class="lg:col-span-7 glass-card rounded-3xl p-5 flex flex-col justify-between space-y-4">
+          <div class="flex items-center justify-between">
+            <h3 class="text-sm font-bold text-white flex items-center gap-2">
+              <i data-lucide="bar-chart-3" class="w-4 h-4 text-emerald-400"></i>
+              Comparativo dos 3 Cenários em 12/2035
+            </h3>
+          </div>
+          <div class="w-full h-60">
+            <canvas id="chartCoast"></canvas>
+          </div>
+
+          <!-- 3 Mini Comparison Cards -->
+          <div class="grid grid-cols-3 gap-2.5 text-center">
+            <div class="bg-navy-900/80 rounded-2xl p-3 border border-white/5">
+              <p class="text-[10px] text-slate-400 uppercase font-semibold">Zero</p>
+              <p id="coastResZero" class="text-sm font-bold text-white mt-0.5">R$ 0</p>
+              <p id="coastIncZero" class="text-[10px] text-emerald-400 mt-0.5">Renda: R$ 0/mês</p>
+            </div>
+            <div class="bg-navy-900/80 rounded-2xl p-3 border border-emerald-500/40">
+              <p class="text-[10px] text-emerald-400 uppercase font-semibold">Moderado</p>
+              <p id="coastResMod" class="text-sm font-bold text-white mt-0.5">R$ 0</p>
+              <p id="coastIncMod" class="text-[10px] text-emerald-400 mt-0.5">Renda: R$ 0/mês</p>
+            </div>
+            <div class="bg-navy-900/80 rounded-2xl p-3 border border-white/5">
+              <p class="text-[10px] text-gold-400 uppercase font-semibold">Forte</p>
+              <p id="coastResForte" class="text-sm font-bold text-white mt-0.5">R$ 0</p>
+              <p id="coastIncForte" class="text-[10px] text-gold-400 mt-0.5">Renda: R$ 0/mês</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 4: USUFRUTO ==================== -->
+    <section id="tab-usufruto" class="tab-panel hidden space-y-5">
+      <!-- Big Withdrawal Cards -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div class="glass-card rounded-3xl p-5 border-emerald-500/30 emerald-glow">
+          <div class="flex items-center justify-between mb-1">
+            <span class="text-xs font-semibold uppercase tracking-wider text-emerald-400" id="lblFase1Title">Fase 1 (61 a 75 anos)</span>
+            <span class="text-[10px] bg-emerald-500/15 text-emerald-300 px-2 py-0.5 rounded-full font-semibold">Período Ativo</span>
+          </div>
+          <div id="usufrutoFase1Nom" class="text-2xl sm:text-3xl font-extrabold text-white mt-1">R$ 0/mês</div>
+          <p id="usufrutoFase1Real" class="text-xs text-emerald-400 mt-1 font-medium">Poder de compra hoje: R$ 0/mês</p>
+        </div>
+
+        <div class="glass-card rounded-3xl p-5 border-gold-500/30">
+          <div class="flex items-center justify-between mb-1">
+            <span class="text-xs font-semibold uppercase tracking-wider text-gold-400" id="lblFase2Title">Fase 2 (76 a 95 anos)</span>
+            <span class="text-[10px] bg-gold-500/15 text-gold-300 px-2 py-0.5 rounded-full font-semibold">Consolidado</span>
+          </div>
+          <div id="usufrutoFase2Nom" class="text-2xl sm:text-3xl font-extrabold text-white mt-1">R$ 0/mês</div>
+          <p id="usufrutoFase2Real" class="text-xs text-gold-400 mt-1 font-medium">Poder de compra hoje: R$ 0/mês</p>
+        </div>
+      </div>
+
+      <!-- Decumulation Chart -->
+      <div class="glass-card rounded-3xl p-5">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+          <div>
+            <h2 class="text-sm font-bold text-white flex items-center gap-2">
+              <i data-lucide="activity" class="w-4 h-4 text-emerald-400"></i>
+              Consumo do Patrimônio até os <span id="lblIdadeFinalChart">95</span> Anos
+            </h2>
+            <p class="text-xs text-slate-400">Valores corrigidos pelo IPCA (saldo em reais do ano de início da aposentadoria)</p>
+          </div>
+        </div>
+        <div class="w-full h-64 sm:h-72">
+          <canvas id="chartUsufruto"></canvas>
+        </div>
+      </div>
+
+      <!-- Controls -->
+      <div class="glass-card rounded-3xl p-5 space-y-5">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div>
+            <label class="block text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1.5">Idade Atual</label>
+            <input id="inputIdadeAtual" type="number" min="20" max="80" class="w-full bg-navy-900 border border-white/10 rounded-xl px-3 py-2 text-sm font-bold text-white focus:outline-none focus:border-emerald-500" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1.5">Início da Aposentadoria</label>
+            <div class="grid grid-cols-2 gap-1.5">
+              <button data-retire-age="56" class="btn-retire-age py-2 rounded-xl text-xs font-bold border transition bg-navy-900 border-white/10 text-slate-300">56a (2031)</button>
+              <button data-retire-age="61" class="btn-retire-age py-2 rounded-xl text-xs font-bold border transition bg-emerald-500/20 border-emerald-500/50 text-emerald-300">61a (2035)</button>
+            </div>
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1.5">Idade Final</label>
+            <input id="inputIdadeFinal" type="number" min="75" max="110" class="w-full bg-navy-900 border border-white/10 rounded-xl px-3 py-2 text-sm font-bold text-white focus:outline-none focus:border-emerald-500" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1.5">Legado Final (R$)</label>
+            <select id="inputReservaFinal" class="w-full bg-navy-900 border border-white/10 rounded-xl px-3 py-2 text-sm font-bold text-gold-400 focus:outline-none focus:border-gold-400">
+              <option value="0">R$ 0 (Consumo Total)</option>
+              <option value="3000000">R$ 3.000.000</option>
+              <option value="5000000">R$ 5.000.000</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Withdrawal Mode Selector -->
+        <div class="pt-3 border-t border-white/5">
+          <p class="text-xs text-slate-300 font-semibold mb-2.5">Modo de Retirada Mensal</p>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+            <button data-mode="linear" class="btn-mode p-3 rounded-2xl border text-left transition bg-navy-900 border-white/10 text-slate-300">
+              <span class="block text-xs font-bold">Linear</span>
+              <span class="block text-[10px] text-slate-400 mt-0.5">Mesma retirada real até o fim</span>
+            </button>
+            <button data-mode="1.35" class="btn-mode p-3 rounded-2xl border text-left transition bg-navy-900 border-white/10 text-slate-300">
+              <span class="block text-xs font-bold">Duas Fases (+35%)</span>
+              <span class="block text-[10px] text-slate-400 mt-0.5">+35% maior até os 75 anos</span>
+            </button>
+            <button data-mode="1.50" class="btn-mode p-3 rounded-2xl border text-left transition bg-emerald-500/20 border-emerald-500/50 text-emerald-300">
+              <span class="block text-xs font-bold">Duas Fases (+50%)</span>
+              <span class="block text-[10px] text-emerald-200/70 mt-0.5">+50% maior até os 75 anos</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Fixed Bottom Navigation Bar (Android App Style) -->
+  <nav class="fixed bottom-0 inset-x-0 z-50 bg-navy-900/95 backdrop-blur-lg border-t border-white/10 safe-bottom">
+    <div class="max-w-lg mx-auto grid grid-cols-4 h-16">
+      <button data-tab="patrimonio" class="nav-btn flex flex-col items-center justify-center gap-1 text-emerald-400 transition">
+        <i data-lucide="pie-chart" class="w-5 h-5"></i>
+        <span class="text-[10px] font-semibold">Patrimônio</span>
+      </button>
+      <button data-tab="projecao" class="nav-btn flex flex-col items-center justify-center gap-1 text-slate-400 hover:text-slate-200 transition">
+        <i data-lucide="trending-up" class="w-5 h-5"></i>
+        <span class="text-[10px] font-semibold">Projeção</span>
+      </button>
+      <button data-tab="coast" class="nav-btn flex flex-col items-center justify-center gap-1 text-slate-400 hover:text-slate-200 transition">
+        <i data-lucide="compass" class="w-5 h-5"></i>
+        <span class="text-[10px] font-semibold">Coast FIRE</span>
+      </button>
+      <button data-tab="usufruto" class="nav-btn flex flex-col items-center justify-center gap-1 text-slate-400 hover:text-slate-200 transition">
+        <i data-lucide="sunset" class="w-5 h-5"></i>
+        <span class="text-[10px] font-semibold">Usufruto</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- Custom Toast Notification -->
+  <div id="toast" class="fixed top-20 left-1/2 -translate-x-1/2 z-50 bg-emerald-500 text-navy-950 font-bold text-xs px-4 py-2 rounded-full shadow-xl opacity-0 pointer-events-none transition-all duration-300">
+    Configurações atualizadas!
+  </div>
+
+  <script>
+    // ==================== DEFAULT STATE & STORAGE ====================
+    const STORAGE_KEY = 'patrimonio_coast_fire_v1';
+
+    const DEFAULT_STATE = {
+      activeTab: 'patrimonio',
+      usdRate: 5.6486,
+      assets: [
+        { id: 'b3', name: 'Carteira B3', currency: 'BRL', amount: 2644881.24, color: '#10b981' },
+        { id: 'pgbl', name: 'Previdência Privada (PGBL)', currency: 'BRL', amount: 600000.00, color: '#3b82f6' },
+        { id: 'selic', name: 'Tesouro Reserva Selic', currency: 'BRL', amount: 320000.00, color: '#f59e0b' },
+        { id: 'usa', name: 'REITs e Stocks (EUA)', currency: 'USD', amount: 30000.00, color: '#8b5cf6' },
+        { id: 'crypto', name: 'Criptomoedas', currency: 'BRL', amount: 100000.00, color: '#ec4899' }
+      ],
+      projecao: {
+        aporteMensal: 25000,
+        proventosB3: 5742.14,
+        taxaMensal: 0.90, // % a.m. nominal líquido
+        ipcaAnual: 5.0,   // % a.a.
+        corrigirIpca: true,
+        extras: [
+          { id: 'e1', label: '13º + 1/3 Férias', month: '2027-02', amount: 66666.67 },
+          { id: 'e2', label: 'Restituição IR', month: '2027-05', amount: 16000.00 },
+          { id: 'e3', label: 'Evento Extra', month: '2027-07', amount: 35000.00 }
+        ]
+      },
+      coast: {
+        salarioProjetado: 80000,
+        aporteRitmoLeve: 20000
+      },
+      usufruto: {
+        idadeAtual: 52,
+        idadeAposentadoria: 61, // 56 (2031) or 61 (2035)
+        idadeFinal: 95,
+        reservaFinal: 0,
+        modo: '1.50' // 'linear', '1.35', '1.50'
+      }
+    };
+
+    let state = loadState();
+    let charts = { patrimonio: null, projecao: null, coast: null, usufruto: null };
+
+    function loadState() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) return JSON.parse(saved);
+      } catch (e) {}
+      return JSON.parse(JSON.stringify(DEFAULT_STATE));
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {}
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('opacity-0');
+      el.classList.add('opacity-100');
+      setTimeout(() => {
+        el.classList.remove('opacity-100');
+        el.classList.add('opacity-0');
+      }, 2200);
+    }
+
+    // ==================== FORMATTERS ====================
+    const fmtBRL = (val) => new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(val || 0);
+    const fmtBRLCompact = (val) => {
+      if (Math.abs(val) >= 1_000_000) return 'R$ ' + (val / 1_000_000).toFixed(2).replace('.', ',') + ' mi';
+      if (Math.abs(val) >= 1_000) return 'R$ ' + Math.round(val / 1_000) + 'k';
+      return fmtBRL(val);
+    };
+    const fmtUSD = (val) => new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(val || 0);
+
+    // ==================== FINANCIAL ENGINES ====================
+    function getTotalPatrimonioBRL() {
+      return state.assets.reduce((acc, a) => {
+        return acc + (a.currency === 'USD' ? a.amount * state.usdRate : a.amount);
+      }, 0);
+    }
+
+    // Run month-by-month projection from 12/2026 (m=0) to 12/2035 (m=108)
+    function calculateProjection() {
+      const startBalance = getTotalPatrimonioBRL();
+      const r = state.projecao.taxaMensal / 100;
+      const ipca = state.projecao.ipcaAnual / 100;
+      const ipcaMonthly = Math.pow(1 + ipca, 1 / 12) - 1;
+
+      const monthly = [];
+      let balance = startBalance;
+      monthly.push({ label: '12/26', year: 2026, month: 12, nominal: balance, real: balance });
+
+      const extrasMap = {};
+      state.projecao.extras.forEach(ex => {
+        if (!ex.month || !ex.amount) return;
+        extrasMap[ex.month] = (extrasMap[ex.month] || 0) + Number(ex.amount);
+      });
+
+      let curAporte = state.projecao.aporteMensal;
+      let curProv = state.projecao.proventosB3;
+
+      for (let m = 1; m <= 108; m++) {
+        const year = 2026 + Math.floor((11 + m) / 12);
+        const month = ((11 + m) % 12) + 1;
+        const key = `${year}-${String(month).padStart(2, '0')}`;
+
+        // Annual IPCA adjustment starting Jan 2028
+        if (state.projecao.corrigirIpca && month === 1 && year >= 2028) {
+          curAporte *= (1 + ipca);
+          curProv *= (1 + ipca);
+        }
+
+        const extra = extrasMap[key] || 0;
+        balance = balance * (1 + r) + curAporte + curProv + extra;
+        const deflator = Math.pow(1 + ipcaMonthly, m);
+        monthly.push({
+          label: `${String(month).padStart(2, '0')}/${String(year).slice(2)}`,
+          year,
+          month,
+          nominal: balance,
+          real: balance / deflator
+        });
+      }
+
+      return monthly;
+    }
+
+    // Calculate linear or 2-phase withdrawal up to final age
+    function calculateWithdrawal({ startBalance, realMonthlyRate, totalMonths, phase1Months, ratio, finalReserve }) {
+      // Solve PMT2 such that:
+      // PV = PMT1 * PVIFA(r, p1) + PMT2 * (1+r)^-p1 * PVIFA(r, p2) + finalReserve * (1+r)^-totalMonths
+      const r = realMonthlyRate;
+      const pvReserve = finalReserve / Math.pow(1 + r, totalMonths);
+      const pvAvailable = Math.max(0, startBalance - pvReserve);
+
+      const pvifa = (rate, n) => rate === 0 ? n : (1 - Math.pow(1 + rate, -n)) / rate;
+      const p1 = Math.min(phase1Months, totalMonths);
+      const p2 = Math.max(0, totalMonths - p1);
+
+      const factor = ratio * pvifa(r, p1) + Math.pow(1 + r, -p1) * pvifa(r, p2);
+      const pmt2 = factor > 0 ? pvAvailable / factor : 0;
+      const pmt1 = pmt2 * ratio;
+
+      // Build yearly curve
+      const curve = [];
+      let bal = startBalance;
+      curve.push({ label: `${state.usufruto.idadeAposentadoria}a`, value: bal });
+      for (let m = 1; m <= totalMonths; m++) {
+        const pmt = m <= p1 ? pmt1 : pmt2;
+        bal = bal * (1 + r) - pmt;
+        if (m % 12 === 0 || m === totalMonths) {
+          const age = state.usufruto.idadeAposentadoria + Math.round(m / 12);
+          curve.push({ label: `${age}a`, value: Math.max(0, bal) });
+        }
+      }
+
+      return { pmt1, pmt2, curve };
+    }
+
+    // ==================== RENDER FUNCTIONS ====================
+    function renderPatrimonio() {
+      const total = getTotalPatrimonioBRL();
+      document.getElementById('heroTotalBRL').textContent = fmtBRL(total);
+      document.getElementById('heroTotalUSD').textContent = `Equivalente a ${fmtUSD(total / state.usdRate)} (câmbio R$ ${state.usdRate.toFixed(4)})`;
+      document.getElementById('inputUsdRate').value = state.usdRate;
+
+      // Asset List
+      const container = document.getElementById('assetsListContainer');
+      container.innerHTML = '';
+      state.assets.forEach((asset, idx) => {
+        const brlVal = asset.currency === 'USD' ? asset.amount * state.usdRate : asset.amount;
+        const pct = total > 0 ? (brlVal / total) * 100 : 0;
+
+        const row = document.createElement('div');
+        row.className = 'bg-navy-900/75 border border-white/5 rounded-2xl p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5';
+        row.innerHTML = `
+          <div class="flex items-center gap-3">
+            <span class="w-3 h-3 rounded-full shrink-0" style="background:${asset.color}"></span>
+            <div>
+              <p class="text-xs sm:text-sm font-semibold text-white">${asset.name}</p>
+              <p class="text-[11px] text-slate-400">${pct.toFixed(1)}% do total • ${fmtBRL(brlVal)}</p>
+            </div>
+          </div>
+          <div class="flex items-center gap-2 self-end sm:self-auto">
+            <span class="text-xs font-bold ${asset.currency === 'USD' ? 'text-gold-400' : 'text-emerald-400'}">${asset.currency === 'USD' ? 'US$' : 'R$'}</span>
+            <input type="number" step="100" min="0" value="${asset.amount}" data-idx="${idx}" class="asset-input w-32 bg-navy-850 border border-white/10 rounded-xl px-2.5 py-1.5 text-right text-xs sm:text-sm font-bold text-white focus:outline-none focus:border-emerald-500" />
+          </div>
+        `;
+        container.appendChild(row);
+      });
+
+      document.querySelectorAll('.asset-input').forEach(inp => {
+        inp.addEventListener('change', (e) => {
+          const i = Number(e.target.dataset.idx);
+          state.assets[i].amount = Math.max(0, Number(e.target.value) || 0);
+          saveState();
+          renderAll();
+        });
+      });
+
+      // Doughnut Chart
+      const labels = state.assets.map(a => a.name);
+      const data = state.assets.map(a => a.currency === 'USD' ? a.amount * state.usdRate : a.amount);
+      const colors = state.assets.map(a => a.color);
+
+      if (charts.patrimonio) charts.patrimonio.destroy();
+      const ctx = document.getElementById('chartPatrimonio').getContext('2d');
+      charts.patrimonio = new Chart(ctx, {
+        type: 'doughnut',
+        data: {
+          labels,
+          datasets: [{
+            data,
+            backgroundColor: colors,
+            borderColor: '#0a1224',
+            borderWidth: 3,
+            hoverOffset: 8
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          cutout: '66%',
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              backgroundColor: '#0a1224',
+              borderColor: 'rgba(255,255,255,0.1)',
+              borderWidth: 1,
+              callbacks: {
+                label: (c) => {
+                  const val = c.raw;
+                  const p = total > 0 ? ((val / total) * 100).toFixed(1) : 0;
+                  return ` ${fmtBRL(val)} (${p}%)`;
+                }
+              }
+            }
+          }
+        }
+      });
+
+      // Legend
+      const leg = document.getElementById('patrimonioLegend');
+      leg.innerHTML = state.assets.map((a, i) => {
+        const p = total > 0 ? ((data[i] / total) * 100).toFixed(1) : 0;
+        return `<div class="flex items-center justify-between text-[11px]">
+          <span class="flex items-center gap-2 text-slate-300"><span class="w-2.5 h-2.5 rounded-full" style="background:${a.color}"></span>${a.name}</span>
+          <span class="font-bold text-white">${p}%</span>
+        </div>`;
+      }).join('');
+    }
+
+    function renderProjecao() {
+      const monthly = calculateProjection();
+
+      const getM = (y, m) => monthly.find(x => x.year === y && x.month === m) || monthly[monthly.length - 1];
+      const m27 = getM(2027, 12);
+      const m30 = getM(2030, 12);
+      const m32 = getM(2032, 12);
+      const m35 = getM(2035, 12);
+
+      document.getElementById('projCard2027').textContent = fmtBRLCompact(m27.nominal);
+      document.getElementById('projCard2027Real').textContent = `Hoje: ${fmtBRLCompact(m27.real)}`;
+      document.getElementById('projCard2030').textContent = fmtBRLCompact(m30.nominal);
+      document.getElementById('projCard2030Real').textContent = `Hoje: ${fmtBRLCompact(m30.real)}`;
+      document.getElementById('projCard2032').textContent = fmtBRLCompact(m32.nominal);
+      document.getElementById('projCard2032Real').textContent = `Hoje: ${fmtBRLCompact(m32.real)}`;
+      document.getElementById('projCard2035').textContent = fmtBRLCompact(m35.nominal);
+      document.getElementById('projCard2035Real').textContent = `Hoje: ${fmtBRLCompact(m35.real)}`;
+
+      // Sync UI inputs
+      document.getElementById('inputAporteMensal').value = state.projecao.aporteMensal;
+      document.getElementById('lblAporteMensal').textContent = fmtBRL(state.projecao.aporteMensal);
+      document.getElementById('inputProventosB3').value = state.projecao.proventosB3;
+      document.getElementById('lblProventosB3').textContent = fmtBRL(state.projecao.proventosB3);
+      document.getElementById('inputTaxaMensal').value = state.projecao.taxaMensal;
+      document.getElementById('lblTaxaMensal').textContent = `${state.projecao.taxaMensal.toFixed(2).replace('.', ',')}% a.m.`;
+      document.getElementById('inputIpcaAnual').value = state.projecao.ipcaAnual;
+      document.getElementById('toggleCorrigirIpca').checked = state.projecao.corrigirIpca;
+
+      // Active rate button style
+      document.querySelectorAll('.btn-rate').forEach(btn => {
+        const isAct = Math.abs(Number(btn.dataset.rate) - state.projecao.taxaMensal) < 0.01;
+        btn.className = isAct
+          ? 'btn-rate py-1.5 rounded-lg text-[11px] font-semibold bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 transition'
+          : 'btn-rate py-1.5 rounded-lg text-[11px] font-semibold bg-navy-800 hover:bg-navy-700 border border-white/5 text-slate-300 transition';
+      });
+
+      // Render Extras List
+      const exContainer = document.getElementById('extrasListContainer');
+      exContainer.innerHTML = '';
+      if (state.projecao.extras.length === 0) {
+        exContainer.innerHTML = `<p class="text-xs text-slate-500 italic text-center py-4">Nenhuma entrada extra cadastrada.</p>`;
+      }
+      state.projecao.extras.forEach((ex, i) => {
+        const div = document.createElement('div');
+        div.className = 'bg-navy-900/80 border border-white/5 rounded-xl px-3 py-2 flex items-center justify-between gap-2 text-xs';
+        div.innerHTML = `
+          <div>
+            <p class="font-semibold text-white">${ex.label}</p>
+            <p class="text-[10px] text-slate-400">${ex.month} • <span class="text-gold-400 font-bold">${fmtBRL(ex.amount)}</span></p>
+          </div>
+          <button data-remove-extra="${i}" class="p-1.5 rounded-lg hover:bg-red-500/20 text-slate-400 hover:text-red-400 transition">
+            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+          </button>
+        `;
+        exContainer.appendChild(div);
+      });
+      lucide.createIcons();
+
+      document.querySelectorAll('[data-remove-extra]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.projecao.extras.splice(Number(btn.dataset.removeExtra), 1);
+          saveState();
+          renderAll();
+        });
+      });
+
+      // Annual points for chart
+      const yearlyPoints = monthly.filter(p => p.month === 12);
+      if (charts.projecao) charts.projecao.destroy();
+      const ctx = document.getElementById('chartProjecao').getContext('2d');
+      charts.projecao = new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels: yearlyPoints.map(p => String(p.year)),
+          datasets: [
+            {
+              label: 'Nominal (R$)',
+              data: yearlyPoints.map(p => p.nominal),
+              borderColor: '#10b981',
+              backgroundColor: 'rgba(16, 185, 129, 0.12)',
+              fill: true,
+              tension: 0.35,
+              borderWidth: 3,
+              pointRadius: 4,
+              pointBackgroundColor: '#10b981'
+            },
+            {
+              label: 'Poder de Compra Hoje (R$)',
+              data: yearlyPoints.map(p => p.real),
+              borderColor: '#f59e0b',
+              backgroundColor: 'transparent',
+              borderDash: [5, 5],
+              tension: 0.35,
+              borderWidth: 2,
+              pointRadius: 3,
+              pointBackgroundColor: '#f59e0b'
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: { mode: 'index', intersect: false },
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              backgroundColor: '#0a1224',
+              borderColor: 'rgba(255,255,255,0.1)',
+              borderWidth: 1,
+              callbacks: {
+                label: (c) => ` ${c.dataset.label}: ${fmtBRL(c.raw)}`
+              }
+            }
+          },
+          scales: {
+            x: { grid: { color: 'rgba(255,255,255,0.04)' }, ticks: { color: '#94a3b8', font: { size: 11 } } },
+            y: {
+              grid: { color: 'rgba(255,255,255,0.04)' },
+              ticks: { color: '#94a3b8', font: { size: 10 }, callback: (v) => fmtBRLCompact(v) }
+            }
+          }
+        }
+      });
+    }
+
+    function renderCoast() {
+      const monthly = calculateProjection();
+      const startObj = monthly.find(p => p.year === 2030 && p.month === 12) || monthly[monthly.length - 1];
+      const startBal = startObj.nominal;
+      const r = state.projecao.taxaMensal / 100;
+      const ipca = state.projecao.ipcaAnual / 100;
+      const ipcaM = Math.pow(1 + ipca, 1 / 12) - 1;
+      const realM = (1 + r) / (1 + ipcaM) - 1;
+
+      document.getElementById('coastStartBalance').textContent = fmtBRLCompact(startBal);
+      document.getElementById('inputCoastSalary').value = state.coast.salarioProjetado;
+      document.getElementById('lblCoastSalary').textContent = `${fmtBRL(state.coast.salarioProjetado)}/mês`;
+      const freeBudget = Math.max(0, state.coast.salarioProjetado - state.coast.aporteRitmoLeve);
+      document.getElementById('coastFreeBudget').textContent = fmtBRL(freeBudget);
+
+      // Update buttons
+      document.querySelectorAll('.btn-coast').forEach(btn => {
+        const isAct = Number(btn.dataset.coast) === state.coast.aporteRitmoLeve;
+        btn.className = isAct
+          ? 'btn-coast w-full text-left p-3.5 rounded-2xl border transition flex items-center justify-between bg-emerald-500/15 border-emerald-500/50'
+          : 'btn-coast w-full text-left p-3.5 rounded-2xl border transition flex items-center justify-between bg-navy-900/60 border-white/10 hover:border-emerald-500/40';
+      });
+
+      // Compute 3 scenarios from 01/2031 to 12/2035 (60 months)
+      const sim = (pmt) => {
+        let b = startBal;
+        for (let m = 1; m <= 60; m++) {
+          b = b * (1 + r) + pmt;
+        }
+        return b;
+      };
+
+      const resZero = sim(0);
+      const resMod = sim(20000);
+      const resForte = sim(40000);
+      const deflator35 = Math.pow(1 + ipcaM, 108);
+
+      // Equivalent real monthly withdrawal from 61 to 95 (408 months)
+      const incOf = (balNom) => {
+        const balToday = balNom / deflator35;
+        return calculateWithdrawal({
+          startBalance: balToday,
+          realMonthlyRate: realM,
+          totalMonths: 408,
+          phase1Months: 408,
+          ratio: 1,
+          finalReserve: 0
+        }).pmt1;
+      };
+
+      document.getElementById('coastResZero').textContent = fmtBRLCompact(resZero);
+      document.getElementById('coastIncZero').textContent = `Renda: ${fmtBRLCompact(incOf(resZero))}/mês`;
+      document.getElementById('coastResMod').textContent = fmtBRLCompact(resMod);
+      document.getElementById('coastIncMod').textContent = `Renda: ${fmtBRLCompact(incOf(resMod))}/mês`;
+      document.getElementById('coastResForte').textContent = fmtBRLCompact(resForte);
+      document.getElementById('coastIncForte').textContent = `Renda: ${fmtBRLCompact(incOf(resForte))}/mês`;
+
+      if (charts.coast) charts.coast.destroy();
+      const ctx = document.getElementById('chartCoast').getContext('2d');
+      charts.coast = new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels: ['Aporte Zero', 'Moderado (R$ 20k)', 'Forte (R$ 40k)'],
+          datasets: [{
+            label: 'Patrimônio em 12/2035',
+            data: [resZero, resMod, resForte],
+            backgroundColor: [
+              state.coast.aporteRitmoLeve === 0 ? '#10b981' : 'rgba(59, 130, 246, 0.5)',
+              state.coast.aporteRitmoLeve === 20000 ? '#10b981' : 'rgba(16, 185, 129, 0.35)',
+              state.coast.aporteRitmoLeve === 40000 ? '#f59e0b' : 'rgba(245, 158, 11, 0.45)'
+            ],
+            borderRadius: 12
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              backgroundColor: '#0a1224',
+              callbacks: { label: (c) => ` ${fmtBRL(c.raw)}` }
+            }
+          },
+          scales: {
+            x: { grid: { display: false }, ticks: { color: '#cbd5e1', font: { size: 11, weight: 'bold' } } },
+            y: {
+              grid: { color: 'rgba(255,255,255,0.04)' },
+              ticks: { color: '#94a3b8', font: { size: 10 }, callback: (v) => fmtBRLCompact(v) }
+            }
+          }
+        }
+      });
+    }
+
+    function renderUsufruto() {
+      const monthly = calculateProjection();
+      const is2031 = state.usufruto.idadeAposentadoria <= 56;
+      const startObj = is2031
+        ? monthly.find(p => p.year === 2030 && p.month === 12)
+        : monthly.find(p => p.year === 2035 && p.month === 12);
+
+      const startBalanceNom = startObj.nominal;
+      const deflator = startObj.nominal / startObj.real;
+
+      const r = state.projecao.taxaMensal / 100;
+      const ipca = state.projecao.ipcaAnual / 100;
+      const ipcaM = Math.pow(1 + ipca, 1 / 12) - 1;
+      const realM = (1 + r) / (1 + ipcaM) - 1;
+
+      const totalYears = Math.max(5, state.usufruto.idadeFinal - state.usufruto.idadeAposentadoria);
+      const totalMonths = totalYears * 12;
+      const phase1Years = Math.max(1, 75 - state.usufruto.idadeAposentadoria);
+      const phase1Months = phase1Years * 12;
+      const ratio = state.usufruto.modo === 'linear' ? 1 : Number(state.usufruto.modo);
+
+      const result = calculateWithdrawal({
+        startBalance: startBalanceNom,
+        realMonthlyRate: realM,
+        totalMonths,
+        phase1Months,
+        ratio,
+        finalReserve: state.usufruto.reservaFinal
+      });
+
+      document.getElementById('lblFase1Title').textContent = state.usufruto.modo === 'linear'
+        ? `Retirada Linear (${state.usufruto.idadeAposentadoria} a ${state.usufruto.idadeFinal}a)`
+        : `Fase 1 (${state.usufruto.idadeAposentadoria} a 75 anos)`;
+      document.getElementById('lblFase2Title').textContent = state.usufruto.modo === 'linear'
+        ? `Mantida até ${state.usufruto.idadeFinal} anos`
+        : `Fase 2 (76 a ${state.usufruto.idadeFinal} anos)`;
+      document.getElementById('lblIdadeFinalChart').textContent = state.usufruto.idadeFinal;
+
+      document.getElementById('usufrutoFase1Nom').textContent = `${fmtBRL(result.pmt1)}/mês`;
+      document.getElementById('usufrutoFase1Real').textContent = `Poder de compra hoje: ${fmtBRL(result.pmt1 / deflator)}/mês`;
+      document.getElementById('usufrutoFase2Nom').textContent = `${fmtBRL(result.pmt2)}/mês`;
+      document.getElementById('usufrutoFase2Real').textContent = `Poder de compra hoje: ${fmtBRL(result.pmt2 / deflator)}/mês`;
+
+      // Sync inputs
+      document.getElementById('inputIdadeAtual').value = state.usufruto.idadeAtual;
+      document.getElementById('inputIdadeFinal').value = state.usufruto.idadeFinal;
+      document.getElementById('inputReservaFinal').value = state.usufruto.reservaFinal;
+
+      document.querySelectorAll('.btn-retire-age').forEach(btn => {
+        const isAct = Number(btn.dataset.retireAge) === state.usufruto.idadeAposentadoria;
+        btn.className = isAct
+          ? 'btn-retire-age py-2 rounded-xl text-xs font-bold border transition bg-emerald-500/20 border-emerald-500/50 text-emerald-300'
+          : 'btn-retire-age py-2 rounded-xl text-xs font-bold border transition bg-navy-900 border-white/10 text-slate-300';
+      });
+
+      document.querySelectorAll('.btn-mode').forEach(btn => {
+        const isAct = btn.dataset.mode === state.usufruto.modo;
+        btn.className = isAct
+          ? 'btn-mode p-3 rounded-2xl border text-left transition bg-emerald-500/20 border-emerald-500/50 text-emerald-300'
+          : 'btn-mode p-3 rounded-2xl border text-left transition bg-navy-900 border-white/10 text-slate-300';
+      });
+
+      if (charts.usufruto) charts.usufruto.destroy();
+      const ctx = document.getElementById('chartUsufruto').getContext('2d');
+      charts.usufruto = new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels: result.curve.map(p => p.label),
+          datasets: [{
+            label: 'Saldo Remanescente (R$)',
+            data: result.curve.map(p => p.value),
+            borderColor: '#f59e0b',
+            backgroundColor: 'rgba(245, 158, 11, 0.14)',
+            fill: true,
+            tension: 0.35,
+            borderWidth: 3,
+            pointRadius: 2.5,
+            pointBackgroundColor: '#f59e0b'
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              backgroundColor: '#0a1224',
+              callbacks: { label: (c) => ` Saldo: ${fmtBRL(c.raw)}` }
+            }
+          },
+          scales: {
+            x: { grid: { color: 'rgba(255,255,255,0.04)' }, ticks: { color: '#94a3b8', font: { size: 10 }, maxTicksLimit: 10 } },
+            y: {
+              grid: { color: 'rgba(255,255,255,0.04)' },
+              ticks: { color: '#94a3b8', font: { size: 10 }, callback: (v) => fmtBRLCompact(v) }
+            }
+          }
+        }
+      });
+    }
+
+    function renderAll() {
+      renderPatrimonio();
+      renderProjecao();
+      renderCoast();
+      renderUsufruto();
+    }
+
+    // ==================== NAVIGATION & EVENTS ====================
+    function switchTab(tabName) {
+      state.activeTab = tabName;
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
+      document.getElementById(`tab-${tabName}`).classList.remove('hidden');
+
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        const isAct = btn.dataset.tab === tabName;
+        btn.className = isAct
+          ? 'nav-btn flex flex-col items-center justify-center gap-1 text-emerald-400 transition'
+          : 'nav-btn flex flex-col items-center justify-center gap-1 text-slate-400 hover:text-slate-200 transition';
+      });
+      saveState();
+      renderAll();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    document.querySelectorAll('.nav-btn').forEach(btn => {
+      btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+    });
+
+    // Global Listeners
+    document.getElementById('inputUsdRate').addEventListener('change', (e) => {
+      state.usdRate = Math.max(1, Number(e.target.value) || 5.6486);
+      saveState();
+      renderAll();
+    });
+
+    document.getElementById('inputAporteMensal').addEventListener('input', (e) => {
+      state.projecao.aporteMensal = Number(e.target.value);
+      document.getElementById('lblAporteMensal').textContent = fmtBRL(state.projecao.aporteMensal);
+    });
+    document.getElementById('inputAporteMensal').addEventListener('change', () => { saveState(); renderAll(); });
+
+    document.getElementById('inputProventosB3').addEventListener('change', (e) => {
+      state.projecao.proventosB3 = Math.max(0, Number(e.target.value) || 0);
+      saveState();
+      renderAll();
+    });
+
+    document.getElementById('inputTaxaMensal').addEventListener('input', (e) => {
+      state.projecao.taxaMensal = Number(e.target.value);
+      document.getElementById('lblTaxaMensal').textContent = `${state.projecao.taxaMensal.toFixed(2).replace('.', ',')}% a.m.`;
+    });
+    document.getElementById('inputTaxaMensal').addEventListener('change', () => { saveState(); renderAll(); });
+
+    document.querySelectorAll('.btn-rate').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.projecao.taxaMensal = Number(btn.dataset.rate);
+        saveState();
+        renderAll();
+      });
+    });
+
+    document.getElementById('inputIpcaAnual').addEventListener('change', (e) => {
+      state.projecao.ipcaAnual = Math.max(0, Number(e.target.value) || 0);
+      saveState();
+      renderAll();
+    });
+
+    document.getElementById('toggleCorrigirIpca').addEventListener('change', (e) => {
+      state.projecao.corrigirIpca = e.target.checked;
+      saveState();
+      renderAll();
+    });
+
+    document.getElementById('btnAddExtra').addEventListener('click', () => {
+      const label = document.getElementById('newExtraLabel').value.trim();
+      const month = document.getElementById('newExtraMonth').value;
+      const amount = Number(document.getElementById('newExtraAmount').value);
+      if (!label || !month || !amount || amount <= 0) {
+        showToast('Preencha descrição, mês e valor.');
+        return;
+      }
+      state.projecao.extras.push({ id: 'ex_' + Date.now(), label, month, amount });
+      document.getElementById('newExtraLabel').value = '';
+      document.getElementById('newExtraAmount').value = '';
+      saveState();
+      renderAll();
+      showToast('Entrada extra adicionada!');
+    });
+
+    // Coast FIRE events
+    document.getElementById('inputCoastSalary').addEventListener('input', (e) => {
+      state.coast.salarioProjetado = Number(e.target.value);
+      document.getElementById('lblCoastSalary').textContent = `${fmtBRL(state.coast.salarioProjetado)}/mês`;
+      document.getElementById('coastFreeBudget').textContent = fmtBRL(Math.max(0, state.coast.salarioProjetado - state.coast.aporteRitmoLeve));
+    });
+    document.getElementById('inputCoastSalary').addEventListener('change', () => { saveState(); renderAll(); });
+
+    document.querySelectorAll('.btn-coast').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.coast.aporteRitmoLeve = Number(btn.dataset.coast);
+        saveState();
+        renderAll();
+      });
+    });
+
+    // Usufruto events
+    document.getElementById('inputIdadeAtual').addEventListener('change', (e) => {
+      state.usufruto.idadeAtual = Number(e.target.value) || 52;
+      saveState();
+      renderAll();
+    });
+    document.getElementById('inputIdadeFinal').addEventListener('change', (e) => {
+      state.usufruto.idadeFinal = Math.max(state.usufruto.idadeAposentadoria + 5, Number(e.target.value) || 95);
+      saveState();
+      renderAll();
+    });
+    document.getElementById('inputReservaFinal').addEventListener('change', (e) => {
+      state.usufruto.reservaFinal = Number(e.target.value) || 0;
+      saveState();
+      renderAll();
+    });
+    document.querySelectorAll('.btn-retire-age').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.usufruto.idadeAposentadoria = Number(btn.dataset.retireAge);
+        saveState();
+        renderAll();
+      });
+    });
+    document.querySelectorAll('.btn-mode').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.usufruto.modo = btn.dataset.mode;
+        saveState();
+        renderAll();
+      });
+    });
+
+    // Reset Defaults
+    document.getElementById('btnResetDefaults').addEventListener('click', () => {
+      localStorage.removeItem(STORAGE_KEY);
+      state = JSON.parse(JSON.stringify(DEFAULT_STATE));
+      saveState();
+      switchTab('patrimonio');
+      showToast('Valores restaurados para o padrão!');
+    });
+
+    // Init
+    window.addEventListener('DOMContentLoaded', () => {
+      lucide.createIcons();
+      switchTab(state.activeTab || 'patrimonio');
+    });
+  </script>
+</body>
+</html>
